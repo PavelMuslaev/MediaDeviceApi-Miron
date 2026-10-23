@@ -9,8 +9,8 @@ class StorageDevice:
 
     @classmethod
     def load_device(cls) -> list[Device]:
-        data = read_json_file(cls.FILE_PATH)
-        return [Device.model_validate(device) for device in data["devices"]]
+        data_file = read_json_file(cls.FILE_PATH)
+        return [Device.model_validate(device) for device in data_file["devices"]]
 
     @classmethod
     def save_device(cls, device: DeviceInput) -> None:
