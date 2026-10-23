@@ -55,8 +55,8 @@ async def get_device(device_id: Annotated[int, Path(ge=1)]) -> Device:
     raise HTTPException(status_code=404, detail="Такого id не найдено")
 
 
-@app.post("/devices")
-async def create_device(data_device: DeviceInput):
+@app.post("/devices", status_code=201)
+async def create_device(data_device: DeviceInput) -> Device:
     """Создаёт новое устройство с автоматическим id и сохраняет в файл."""
     with open(DEVICE_FILE, "r", encoding="utf-8") as f:
         data = json.load(f)  # Десериализация из Json'а в Python
@@ -73,7 +73,7 @@ async def create_device(data_device: DeviceInput):
         data = json.dump(
             data, f, ensure_ascii=False, indent=4
         )  # В переменную data сохраняем результат сериализации из Python'а в Json
-
+    return new_device
 
 @app.patch(
     "/devices/{device_id}",
@@ -93,9 +93,10 @@ async def update_device(
     # Перебираем устройства, если такое id у устройства есть, то обновляем его данные
     # Если ключ уже существовал, то его значение перезаписывается, если ключа не было
     # то он добавляется (делает метод .update)
+    
     for device in data["devices"]:
         if device["id"] == device_id:
-            device.update(data_device.model_dump())
+            device.update(data_device.model_dump(exclude_unset=True))
             break
     else:  # Сработает если break не разу не сработал
         # Если такого id нет, то говорим об этом пользователю, и возвращаем статус код 404.
@@ -106,7 +107,7 @@ async def update_device(
 
 
 @app.delete(
-    "/devices/{device_id}", responses={404: {"description": "Такого id не найдено"}}
+    "/devices/{device_id}", status_code=204, responses={404: {"description": "Такого id не найдено"}}
 )
 async def delete_device(device_id: Annotated[int, Path(ge=1)]):
     """Удаляет устройство по id или 404, если не найдено"""
