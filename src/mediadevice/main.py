@@ -13,7 +13,7 @@ app = FastAPI()
 
 
 @app.get("/devices", responses={500: {"description": "Неверная структура ответа"}})
-async def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК ПУТИ
+def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК ПУТИ
     """Возвращает список всех устройств, отсортированный по id."""
     # Если файл повреждён, ошибка явно видна; файл не перезаписывается пустыми данными. 
     try:
@@ -29,7 +29,7 @@ async def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧ�
 )  # {device_id} - Path Parameter
 # Используем современную аннотацию Annotated для проверки на int, и внутри Annotated'а засовываем Path,
 # чтобы проверить, что id больше или равно 1
-async def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
+def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
     """Возвращает устройство по id или 404, если не найдено."""
     storage = read_storage()
 
@@ -43,7 +43,7 @@ async def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
 
 
 @app.post("/devices", status_code=201)
-async def create_device(create_device: DeviceCreate) -> DeviceRead:
+def create_device(create_device: DeviceCreate) -> DeviceRead:
     """Создаёт новое устройство с автоматическим id и сохраняет в файл."""
     # Читаю хранилище с устройствами
     storage = read_storage()
@@ -69,7 +69,7 @@ async def create_device(create_device: DeviceCreate) -> DeviceRead:
 )  # {device_id} - Path Parameter
 # Используем современную аннотацию Annotated для проверки на int, и внутри Annotated'а засовываем Path,
 # чтобы проверить, что id больше или равно 1
-async def update_device(
+def update_device(
     device_id: Annotated[int, Path(ge=1)], new_device: DeviceUpdate
 ) -> DeviceRead:
     """Частично обновляет данные устройства по id или 404, если не найдено."""
@@ -100,7 +100,7 @@ async def update_device(
     status_code=204,
     responses={404: {"description": "Такого id не найдено"}},
 )
-async def delete_device(device_id: Annotated[int, Path(ge=1)]) -> None:
+def delete_device(device_id: Annotated[int, Path(ge=1)]) -> None:
     """Удаляет устройство по id или 404, если не найдено"""
     # Читаю хранилище с устройствами
     storage = read_storage()
