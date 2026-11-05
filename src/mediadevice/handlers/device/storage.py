@@ -98,5 +98,10 @@ def read_storage(path: Path = DEVICE_FILE) -> DeviceStorageState:
 
 # ----------------------- Сохранение файла -----------------------
 def write_storage(state: DeviceStorageState, path: Path = DEVICE_FILE) -> None:
+    # mkdir - make directory (создать папку)
+    # exist_ok=False - если папки нет то создаст, а если папка есть то не создаст ее и вызовет трассировку.
+    # exist_ok=True - если папки нет то создаст, а если папка есть то не создаст и промолчит.
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     with open(path, "w", encoding="utf-8") as file:
         json.dump(state.model_dump(), file, indent=4, ensure_ascii=False)
