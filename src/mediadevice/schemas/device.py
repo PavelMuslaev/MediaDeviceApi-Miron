@@ -22,6 +22,7 @@ class DeviceSchema(BaseModel):
         extra="forbid",
     )
 
+
 # Максимальный год устройства, на который можно сделать обзор
 CURRENT_YEAR = datetime.now().year
 # Минимальный год устройства, на который можно сделать обзор
@@ -30,11 +31,12 @@ MIN_CREATE_DEVICE = 1900
 
 class DeviceCreate(DeviceSchema):
     """Тело будущего POST: клиент сообщает данные, сервер назначает id."""
+
     manufacturer: str = Field(min_length=1, max_length=100)
     model: str = Field(min_length=1, max_length=150)
     release_year: int = Field(ge=MIN_CREATE_DEVICE, le=CURRENT_YEAR)
     # default_factory ясно показывает: при пропуске поля создаём новый {}.
-    specifications: dict[str, Any] = dict()
+    specifications: dict[str, Any] = {}
 
 
 class DeviceRead(DeviceCreate):
@@ -60,21 +62,20 @@ class DeviceUpdate(DeviceSchema):
     # как допустимый тип. Однако наш валидатор его отклоняет: фактически
     # {"model": null} даёт 422. Автоматическая документация не выводит
     # произвольные правила из кода валидатора.
-    manufacturer: str | None = Field(
-        default=None, min_length=1, max_length=100
-    )
-    model: str | None = Field(
-        default=None, min_length=1, max_length=150
-    )
+    manufacturer: str | None = Field(default=None, min_length=1, max_length=100)
+    model: str | None = Field(default=None, min_length=1, max_length=150)
     release_year: int | None = Field(
         default=None, ge=MIN_CREATE_DEVICE, le=CURRENT_YEAR
     )
     specifications: dict[str, Any] | None = None
 
-
     @field_validator(
         # mode="before" - сделать проверку до инициализации
-        "manufacturer", "model", "release_year", "specifications", mode="before"
+        "manufacturer",
+        "model",
+        "release_year",
+        "specifications",
+        mode="before",
     )
     @classmethod
     def reject_explicit_null(cls, value: Any) -> Any:
@@ -85,9 +86,3 @@ class DeviceUpdate(DeviceSchema):
             raise ValueError("Поле можно пропустить, но нельзя явно передавать null!")
 
         return value
-
-
-
-
-
-

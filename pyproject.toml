@@ -7,5 +7,12 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.141.1",
     "pydantic>=2.13.4",
-    "ruff>=0.16.10",
 ]
+
+# uv add --dev ruff
+[dependency-groups]
+dev = [
+    "ruff>=0.17.3",
+]
+
+

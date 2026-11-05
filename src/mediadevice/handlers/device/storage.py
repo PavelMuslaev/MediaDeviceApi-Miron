@@ -4,11 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
-
-# from mediadevice.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
-
-
+from mediadevice.schemas.device import DeviceRead
 
 # ----------------------- Путь к файлу -----------------------------
 # При размещении модуля mediadevice/handlers/device/storage.py
@@ -17,16 +13,17 @@ from pydantic import BaseModel, ConfigDict, Field
 # Поэтому получаем src/mediadevice/data/device.json
 
 # Путь зависит от расположения модуля, а не от рабочей директоии терминала.
-# При переносе модуля вычисление пути можно изменить - это не универсальный 
+# При переносе модуля вычисление пути можно изменить - это не универсальный
 # способ найти корень любого проекта.
 
-DEVICE_FILE = Path(__file__)
+DEVICE_FILE = Path(__file__).resolve().parents[2] / "data" / "devices.json"
 print(DEVICE_FILE)
 print(DEVICE_FILE.resolve())
-print(DEVICE_FILE.resolve().parent)
+print(DEVICE_FILE.resolve().parent.parent.parent / "data" / "devices.json")
 print(DEVICE_FILE.resolve().parents[2] / "data" / "devices.json")
 
-# parent - вывести весь путь
+# parent - вывести родителя (parent) и его родителя (parent.parent) и т.д
+# а parents выводит список родителей и мы можем вывести конкретного
 # parents - получить путь справа налево не учитывая имя файл, а только папки.
 # Т.е storage.py мы пропускаем, после storage.py идут папки:
 # device - уровень 0, handlers - уровень 1, mediadevice - уровень 2
@@ -57,8 +54,9 @@ for path in DEVICE_FILE.resolve().parents:
 # ----------------------- Схема всего файла -----------------------
 class DeviceStorageState(BaseModel):
     """Содержимое JSON-файла: следующий id и список устройств."""
+
     model_config = ConfigDict(
-        extra='forbid' # Запрещает дополнительные поля
+        extra="forbid"  # Запрещает дополнительные поля
     )
 
     # Здесь специально НЕТ значения по умолчанию.
@@ -79,9 +77,6 @@ class DeviceStorageState(BaseModel):
     # 2) next_id > max(id).
 
 
-
-
-
 # ----------------------- Чтение всего файла -----------------------
 def read_storage(path: Path = DEVICE_FILE) -> DeviceStorageState:
     """Прочитать хранилище; при отсутвии файла создать пустое хранилище."""
@@ -89,7 +84,7 @@ def read_storage(path: Path = DEVICE_FILE) -> DeviceStorageState:
     # Значение по умолчанию вычисяется при определении функции (автоматически);
     # для другого фалй передавай path явно, не меняя глобальную константу.
     try:
-        with open(path, 'r', encoding='utf-8') as file:
+        with open(path, "r", encoding="utf-8") as file:
             raw_data: dict[str, Any] = json.load(file)
     except FileNotFoundError:
         # Только отсутствие файла означает "первый запуск".
@@ -98,59 +93,10 @@ def read_storage(path: Path = DEVICE_FILE) -> DeviceStorageState:
         write_storage(state, path)
         return state
 
-    return DeviceStorageState.model_validate(raw_data) # Из словаря в Pydantic-модель
-
+    return DeviceStorageState.model_validate(raw_data)  # Из словаря в Pydantic-модель
 
 
 # ----------------------- Сохранение файла -----------------------
 def write_storage(state: DeviceStorageState, path: Path = DEVICE_FILE) -> None:
-    with open(path, 'w', encoding='utf-8') as file:
-        # allow_nan=False - не позволяет записать:
-        # 1) NaN (not a number)
-        # 2) Infinity 
-        json.dump(
-            state,
-            path,
-            indent=4,
-            ensure_ascii=False,
-            allow_nan=False
-        )
-    
-
-
-float("inf")
-float("-inf")
-
-
-
-
-
-
-
-
-# from pathlib import Path
-
-# from mediadevice.schemas.device import DeviceRead, DeviceUpdate
-# from mediadevice.handlers.files import read_json_file, write_json_file
-
-# class StorageDevice:
-#     # storage.py находится в src/mediadevice/handlers/device/
-#     FILE_PATH = Path(__file__).resolve().parents[2] / "data" / "devices.json"
-
-#     @classmethod
-#     def load_device(cls) -> list[DeviceRead]:
-#         data_file = read_json_file(cls.FILE_PATH)
-#         return [DeviceRead.model_validate(device) for device in data_file["devices"]]
-
-#     @classmethod
-#     def save_device(cls, device: DeviceUpdate) -> None:
-#         data_file = read_json_file(cls.FILE_PATH)
-#         next_id = data_file["next_id"]
-
-#         current_device = DeviceRead(id=next_id, **device.model_dump()).model_dump()
-
-#         data_file["devices"].append(current_device)
-#         data_file["next_id"] += 1
-#         write_json_file(cls.FILE_PATH, data_file)
-
-
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(state.model_dump(), file, indent=4, ensure_ascii=False)

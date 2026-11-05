@@ -1,38 +1,27 @@
-from mediadevice.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
-from mediadevice.handlers.files import read_json_file, write_json_file
-from mediadevice.handlers.device.search import search_device_by_id
-from mediadevice.handlers.device.storage import StorageDevice
-
-from pathlib import Path as Pathlib
 import json
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Path
 
+from mediadevice.handlers.device.storage import (
+    read_storage,
+    write_storage,
+)
+from mediadevice.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
 
 app = FastAPI()
-
-# АВТОМАТИЧЕСКОЕ ПОЛУЧЕНИЕ ТЕКУЩЕЙ ДИРЕКТОРИИ
-DEVICE_FILE = Pathlib(__file__).parent / "data" / "devices.json"
 
 
 @app.get("/devices", responses={500: {"description": "Неверная структура ответа"}})
 async def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК ПУТИ
     """Возвращает список всех устройств, отсортированный по id."""
-    # Если файл повреждён, ошибка явно видна; файл не перезаписывается пустыми данными.
+    # Если файл повреждён, ошибка явно видна; файл не перезаписывается пустыми данными. 
     try:
-        data = read_json_file(DEVICE_FILE)
-    except FileNotFoundError:
-        data = {"next_id": 1, "devices": []}
-        with open(DEVICE_FILE, "w", encoding="utf-8") as f:
-            json.dump(
-                data, f, indent=4, ensure_ascii=False
-            )  # Сериализация Python-объекта (словаря) в JSON
+        storage = read_storage()
     except json.JSONDecodeError:  # НЕ ПОЛУЧИЛОСЬ ПРЕОБРАЗОВАТЬ-СЕРИАЛИЗОВАТЬ ДАННЫЕ ФАЙЛА В JSON (НЕКОРРЕКТНЫЕ ДАННЫЕ ВНУТРИ ФАЙЛА)
         raise HTTPException(status_code=500, detail="Неверная структура ответа")
 
-    devices = data["devices"]
-    return sorted(devices, key=lambda device: device["id"])
+    return sorted(storage.devices, key=lambda device: device.id)
 
 
 @app.get(
@@ -42,39 +31,35 @@ async def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧ�
 # чтобы проверить, что id больше или равно 1
 async def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
     """Возвращает устройство по id или 404, если не найдено."""
-    with open(DEVICE_FILE, "r", encoding="utf-8") as f:
-        devices = json.load(f)[
-            "devices"
-        ]  # Десериализуем из Json'а в Python по ключу "devices"
+    storage = read_storage()
 
-    # Прокручиваем список устройств и смотрим, чтобы такой id был у устройства.
-    for device in devices:
-        if device_id == device["id"]:
-            return device
+    for device in storage.devices:
+        if device.id != device.id:
+            continue
 
-    # Если такого id нет, то говорим об этом пользователю, и возвращаем статус код 404.
-    raise HTTPException(status_code=404, detail="Такого id не найдено")
+        return device
+
+    raise HTTPException(status_code=404, detail="Устройство под таким id не найдено.")
 
 
 @app.post("/devices", status_code=201)
 async def create_device(create_device: DeviceCreate) -> DeviceRead:
     """Создаёт новое устройство с автоматическим id и сохраняет в файл."""
-    with open(DEVICE_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)  # Десериализация из Json'а в Python
-        next_id = data["next_id"]
+    # Читаю хранилище с устройствами
+    storage = read_storage()
 
-    # КОНВЕРТИРУЕМ ЭКЗЕМПЛЯР КЛАССА В СЛОВАРЬ
+    # Получаю следующий id из хранилища
+    next_id = storage.next_id
+    # В новое устройство записываю следующий id и распаковываю переданное пользователем устройство
     new_device = DeviceRead(id=next_id, **create_device.model_dump())
-    new_device = new_device.model_dump()
+    # Добавляю в хранилище новое устройство
+    storage.devices.append(new_device)
 
-    data["devices"].append(new_device)
-    data["next_id"] += 1
+    # Записываю обновленное хранилище
+    write_storage(storage)
 
-    with open(DEVICE_FILE, "w", encoding="utf-8") as f:
-        data = json.dump(
-            data, f, ensure_ascii=False, indent=4
-        )  # В переменную data сохраняем результат сериализации из Python'а в Json
     return new_device
+
 
 @app.patch(
     "/devices/{device_id}",
@@ -83,52 +68,50 @@ async def create_device(create_device: DeviceCreate) -> DeviceRead:
 # Используем современную аннотацию Annotated для проверки на int, и внутри Annotated'а засовываем Path,
 # чтобы проверить, что id больше или равно 1
 async def update_device(
-    device_id: Annotated[int, Path(ge=1)], patch_device: DeviceUpdate
+    device_id: Annotated[int, Path(ge=1)], new_device: DeviceUpdate
 ) -> Any:
     """Частично обновляет данные устройства по id или 404, если не найдено."""
-    devices: list[DeviceRead] = StorageDevice.load_device()
+    storage = read_storage()
 
-    for device in devices:
+    for index, device in enumerate(storage.devices):
         if device.id != device_id:
             continue
 
-        changes = patch_device.model_dump(exclude_unset=True)
+        current_device = device.model_dump()
+        new_device = new_device.model_dump(exclude_none=True)
 
-        if not changes:
-            return device
+        current_device.update(new_device)
 
-        dict_device = device.model_dump()
-        dict_device.update(changes)
+        storage.devices[index] = DeviceRead.model_validate(current_device)
 
-        print(dict_device)
-        
-        update_device = DeviceUpdate.model_validate(dict_device)
-        StorageDevice.save_device(update_device)
-        
-        return device
+        write_storage(storage)
 
-        
-    raise HTTPException(status_code=404, detail="Устройство не найдено!")
+        return current_device
 
+    raise HTTPException(status_code=404, detail="Устройство под таким id не найдено.")
 
 
 @app.delete(
-    "/devices/{device_id}", status_code=204, responses={404: {"description": "Такого id не найдено"}}
+    "/devices/{device_id}",
+    status_code=204,
+    responses={404: {"description": "Такого id не найдено"}},
 )
-async def delete_device(device_id: Annotated[int, Path(ge=1)]):
+async def delete_device(device_id: Annotated[int, Path(ge=1)]) -> None:
     """Удаляет устройство по id или 404, если не найдено"""
-    with open(DEVICE_FILE, "r", encoding="utf-8") as f:
-        data = json.load(
-            f
-        )  # В переменную data сохраняем результат десериализации из Json'а в Python
+    # Читаю хранилище с устройствами
+    storage = read_storage()
 
-    for device in data["devices"]:
-        if device["id"] == device_id:
-            data["devices"].remove(device)
-            break
-    else:  # Сработает если break не разу не сработал
-        # Если такого id нет, то говорим об этом пользователю, и возвращаем статус код 404.
-        raise HTTPException(status_code=404, detail="Такого id не найдено")
+    # Перебираю устройства из хранилища и если устройства с таким id нету, то скипаем его
+    for device in storage.devices:
+        if device != device_id:
+            continue
 
-    with open(DEVICE_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=4)
+        # Убираем из хранилища устройство, если устройство с таким id найдено
+        storage.devices.remove(device)
+        # Записываем обновленное хранилище
+        write_storage(storage)
+
+        return
+
+    # Вызываем статус код 404, если устройство под таким id не найдено
+    raise HTTPException(status_code=404, detail="Устройство под таким id не найдено.")
