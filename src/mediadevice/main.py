@@ -34,7 +34,7 @@ async def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
     storage = read_storage()
 
     for device in storage.devices:
-        if device.id != device.id:
+        if device.id != device_id:
             continue
 
         return device
@@ -54,6 +54,8 @@ async def create_device(create_device: DeviceCreate) -> DeviceRead:
     new_device = DeviceRead(id=next_id, **create_device.model_dump())
     # Добавляю в хранилище новое устройство
     storage.devices.append(new_device)
+    # Увеличиваю id для следующего устройства
+    storage.next_id += 1
 
     # Записываю обновленное хранилище
     write_storage(storage)
@@ -69,10 +71,12 @@ async def create_device(create_device: DeviceCreate) -> DeviceRead:
 # чтобы проверить, что id больше или равно 1
 async def update_device(
     device_id: Annotated[int, Path(ge=1)], new_device: DeviceUpdate
-) -> Any:
+) -> DeviceRead:
     """Частично обновляет данные устройства по id или 404, если не найдено."""
     storage = read_storage()
 
+    # TODO: Написать комментарии
+    
     for index, device in enumerate(storage.devices):
         if device.id != device_id:
             continue
@@ -103,7 +107,7 @@ async def delete_device(device_id: Annotated[int, Path(ge=1)]) -> None:
 
     # Перебираю устройства из хранилища и если устройства с таким id нету, то скипаем его
     for device in storage.devices:
-        if device != device_id:
+        if device.id != device_id:
             continue
 
         # Убираем из хранилища устройство, если устройство с таким id найдено
