@@ -97,10 +97,10 @@ uv run uvicorn mediadevice.main:app --app-dir src --reload
 **2) Старт с примером.** Скопируй пример в рабочее место, чтобы начать с готовых данных:
 
 ```bash
-cp devices.example.json src/mediadevice/data/devices.json
+cp src/mediadevice/data/devices.example.json src/mediadevice/data/devices.json
 ```
 
-Тогда первый `POST` создаст устройство с `id = 3` (`next_id: 3` из примера). Пути в команде — относительно корня репозитория; на Windows используй `copy devices.example.json src\mediadevice\data\devices.json` или аналог.
+Тогда первый `POST` создаст устройство с `id = 3` (`next_id: 3` из примера). Пути в команде — относительно корня репозитория; на Windows используй `copy src\mediadevice\data\devices.example.json src\mediadevice\data\devices.json` или аналог.
 
 > Отсутствие файла и повреждённый/пустой файл — разные случаи. Отсутствие означает «первый запуск» и инициализируется пустым хранилищем. Если файл существует, но содержит невалидный JSON или неверную структуру, `GET /devices` вернёт `500`, а файл **не будет перезаписан**.
 
@@ -163,7 +163,7 @@ curl -X PATCH http://127.0.0.1:8000/devices/1 \
 
 ## Проверка вручную
 
-Пошаговый чек-лист (ожидаемое/фактическое) — в [`docs/v0-smoke-checks.md`](docs/v0-smoke-checks.md). Он покрывает:
+Сценарии приёмки, результаты инспекции кода и статус выполнения HTTP-проверок — в [`docs/v0-smoke-checks.md`](docs/v0-smoke-checks.md). Он покрывает:
 
 - первый `POST` на пустом окружении;
 - `POST`/`PATCH`/`DELETE` и коды ответов;
@@ -179,15 +179,15 @@ curl -X PATCH http://127.0.0.1:8000/devices/1 \
 
 ```
 .
-├── devices.example.json          # пример заполненного хранилища (в Git)
 ├── docs/
-│   └── v0-smoke-checks.md        # отчёт ручной проверки
+│   └── v0-smoke-checks.md        # сценарии и результаты проверки
 ├── pyproject.toml
 ├── uv.lock
 └── src/
     └── mediadevice/
         ├── main.py               # FastAPI-приложение, 5 маршрутов
         ├── data/
+        │   ├── devices.example.json # пример хранилища (в Git)
         │   └── devices.json      # рабочее хранилище (в .gitignore)
         ├── handlers/
         │   └── device/
