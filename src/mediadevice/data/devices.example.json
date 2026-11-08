@@ -1,0 +1,25 @@
+{
+    "next_id": 3,
+    "devices": [
+        {
+            "id": 1,
+            "manufacturer": "Lenovo",
+            "model": "ThinkPad T14",
+            "release_year": 2024,
+            "specifications": {
+                "ram_gb": 16,
+                "storage_gb": 512,
+                "screen_inches": 14
+            }
+        },
+        {
+            "id": 2,
+            "manufacturer": "Samsung",
+            "model": "Galaxy S24",
+            "release_year": 2024,
+            "specifications": {
+                "storage_gb": 256
+            }
+        }
+    ]
+}
