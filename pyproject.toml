@@ -12,7 +12,12 @@ dependencies = [
 # uv add --dev ruff
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
 
-
+# Объясняем pytest где искать код
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
