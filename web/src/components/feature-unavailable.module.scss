@@ -1,0 +1,147 @@
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  gap: 6%;
+  padding: 35px 0 40px;
+  align-items: center;
+}
+.copy {
+  min-width: 0;
+  > p.eyebrow {
+    margin-top: 30px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 5.5vw, 76px);
+    line-height: 1.06;
+    letter-spacing: -3px;
+    margin: 20px 0;
+    span {
+      color: var(--accent);
+    }
+  }
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  padding: 9px 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  i {
+    height: 6px;
+    width: 6px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+}
+.description {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 450px;
+}
+.joke {
+  display: flex;
+  gap: 16px;
+  border-left: 3px solid var(--accent);
+  padding: 14px 17px;
+  margin-top: 25px;
+  background: var(--surface);
+  p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  span {
+    color: var(--accent);
+    font-size: 24px;
+  }
+}
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 440px;
+  margin-top: 20px;
+}
+.art {
+  margin: 0;
+  background: #f7f7f3;
+  position: relative;
+  border: 1px solid #e2e2de;
+  color: #171718;
+  img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  figcaption {
+    border-top: 1px solid #deded8;
+    margin: 0 22px;
+    padding: 17px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    span {
+      font-size: 8px;
+      letter-spacing: 1px;
+      color: #66666b;
+    }
+    b {
+      font-size: 12px;
+      white-space: nowrap;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-top: 25px;
+  }
+  .copy h1 {
+    font-size: 50px;
+    letter-spacing: -2px;
+  }
+  .copy > p.eyebrow {
+    margin-top: 25px;
+  }
+  .description {
+    font-size: 14px;
+  }
+  .art {
+    max-width: 480px;
+    width: 100%;
+    justify-self: center;
+  }
+  .hint {
+    max-width: none;
+  }
+  .art img {
+    max-height: 370px;
+    object-fit: contain;
+  }
+  .joke {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 380px) {
+  .copy h1 {
+    font-size: 42px;
+  }
+  .art figcaption {
+    margin: 0 15px;
+    gap: 10px;
+    span {
+      font-size: 7px;
+    }
+    b {
+      font-size: 11px;
+    }
+  }
+}

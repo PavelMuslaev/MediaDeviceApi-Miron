@@ -1,0 +1,140 @@
+.form {
+  max-width: 1000px;
+  margin-top: 30px;
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 0;
+  }
+  input,
+  select,
+  textarea {
+    width: 100%;
+    padding: 13px 14px;
+    min-height: 46px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+  }
+  textarea {
+    resize: vertical;
+    font-family: monospace;
+    font-size: 12px;
+  }
+  input[aria-invalid="true"] {
+    border-color: var(--accent);
+  }
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  > label:last-child {
+    max-width: 230px;
+  }
+}
+.specHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 38px 0 22px;
+  border-top: 1px solid var(--border);
+  padding-top: 28px;
+  h2 {
+    font-family: var(--font-display);
+    font-size: 23px;
+    letter-spacing: -0.7px;
+  }
+  p {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+    margin-top: 9px;
+  }
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 150px 1.3fr 40px;
+  gap: 13px;
+  align-items: start;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--border);
+  > button {
+    margin-top: 24px;
+  }
+}
+.empty {
+  padding: 25px;
+  border: 1px dashed var(--border);
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .row {
+    grid-template-columns: 1fr 120px 36px;
+    gap: 12px;
+  }
+  .row .specValue {
+    grid-column: 1/3;
+    grid-row: 2;
+  }
+  .row > button {
+    grid-column: 3;
+    grid-row: 1;
+    margin-top: 24px;
+  }
+  .specHeading {
+    align-items: start;
+    h2 {
+      font-size: 21px;
+    }
+    p {
+      font-size: 11px;
+    }
+  }
+  .form input,
+  .form select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .row {
+    grid-template-columns: 1fr 100px 32px;
+    gap: 9px;
+  }
+  .specHeading {
+    flex-wrap: wrap;
+  }
+  .actions > a,
+  .actions > button {
+    width: 100%;
+  }
+}
