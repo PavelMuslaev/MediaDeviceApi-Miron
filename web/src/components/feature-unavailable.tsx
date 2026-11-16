@@ -1,5 +1,5 @@
 import type { PlannedFeature } from "@/lib/features";
-import { plannedFeatures } from "@/lib/features";
+import { plannedFeatures, featureMemeCaption } from "@/lib/features";
 import { getSiteSettings } from "@/lib/server-config";
 import { AvailableActions } from "./available-actions";
 import styles from "./feature-unavailable.module.scss";
@@ -26,14 +26,6 @@ export function FeatureUnavailable({ feature }: { feature: PlannedFeature }) {
             работаем<span>.</span>
           </h1>
           <p className={styles.description}>{config.description}</p>
-          <div className={styles.joke}>
-            <span aria-hidden="true">↗</span>
-            <p>
-              {settings.learningMode
-                ? `${settings.developerName} дописывает backend. Кот осуществляет технический надзор.`
-                : "Команда готовит новые возможности. Кот контролирует сроки."}
-            </p>
-          </div>
           <p className={styles.hint}>
             Устройства уже доступны. Продолжай знакомство с каталогом или выбери
             действие ниже.
@@ -41,15 +33,20 @@ export function FeatureUnavailable({ feature }: { feature: PlannedFeature }) {
         </div>
         <figure className={styles.art}>
           <img
-            src="/signal/work-cat.webp"
-            width="1254"
-            height="1254"
-            alt="Невозмутимый рыжий кот в красной каске проверяет ноутбук"
+            src={config.meme.src}
+            width="960"
+            height="960"
+            alt={config.meme.alt}
             fetchPriority="high"
           />
           <figcaption>
-            <span>ОТДЕЛ ТЕХНИЧЕСКОГО НАДЗОРА</span>
-            <b>Всё под лапой.</b>
+            <span>{config.meme.label}</span>
+            <b>
+              {featureMemeCaption(
+                feature,
+                settings.learningMode ? settings.developerName : null,
+              )}
+            </b>
           </figcaption>
         </figure>
       </section>
