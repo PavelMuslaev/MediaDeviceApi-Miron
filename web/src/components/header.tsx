@@ -8,6 +8,7 @@ export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState("system");
+  const [effectiveTheme, setEffectiveTheme] = useState("light");
   const [themeReady, setThemeReady] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { writesEnabled } = useSiteSettings();
@@ -22,8 +23,10 @@ export function Header() {
     if (!themeReady) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      document.documentElement.dataset.theme =
+      const value =
         theme === "system" ? (media.matches ? "dark" : "light") : theme;
+      document.documentElement.dataset.theme = value;
+      setEffectiveTheme(value);
     };
     apply();
     media.addEventListener("change", apply);
@@ -93,19 +96,22 @@ export function Header() {
           </button>
           <button
             className="icon-btn"
+            disabled={!themeReady}
             onClick={() =>
-              changeTheme(
-                theme === "system"
-                  ? "light"
-                  : theme === "light"
-                    ? "dark"
-                    : "system",
-              )
+              changeTheme(effectiveTheme === "dark" ? "light" : "dark")
             }
-            aria-label={`Тема: ${{ system: "системная", light: "светлая", dark: "тёмная" }[theme]}. Переключить тему`}
-            title={`Тема: ${theme === "system" ? "системная" : theme === "light" ? "светлая" : "тёмная"}`}
+            aria-label={
+              effectiveTheme === "dark"
+                ? "Включить светлую тему"
+                : "Включить тёмную тему"
+            }
+            title={
+              effectiveTheme === "dark"
+                ? "Включить светлую тему"
+                : "Включить тёмную тему"
+            }
           >
-            <Icon name={theme === "dark" ? "moon" : "sun"} />
+            <Icon name={effectiveTheme === "dark" ? "moon" : "sun"} />
           </button>
           <Link
             href="/profile"
