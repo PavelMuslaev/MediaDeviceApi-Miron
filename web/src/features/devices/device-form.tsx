@@ -53,24 +53,38 @@ export function DeviceForm({ device }: { device?: Device }) {
     setError("");
     setFields({});
     const data = new FormData(event.currentTarget);
-    const manufacturer = String(data.get("manufacturer") ?? "").trim();
-    const model = String(data.get("model") ?? "").trim();
-    const release_year = Number(data.get("release_year"));
+    const manufacturer =
+      String(data.get("manufacturer") ?? "").trim() ||
+      device?.manufacturer ||
+      "";
+    const model = String(data.get("model") ?? "").trim() || device?.model || "";
+    const yearInput = String(data.get("release_year") ?? "");
+    const release_year = yearInput ? Number(yearInput) : device?.release_year;
+    if (release_year === undefined) {
+      showError("Укажи год выпуска.");
+      return;
+    }
     if (!manufacturer || !model) {
       showError("Производитель и модель не могут состоять из пробелов.");
       return;
     }
     if (
-      !Number.isInteger(release_year) ||
-      release_year < 1900 ||
-      release_year > new Date().getFullYear()
+      release_year !== device?.release_year &&
+      (!Number.isInteger(release_year) ||
+        release_year < 1900 ||
+        release_year > new Date().getFullYear())
     ) {
       showError("Проверь год выпуска.");
       return;
     }
     let specifications: DeviceInput["specifications"];
     try {
-      specifications = parseSpecRows(rows);
+      specifications =
+        device &&
+        JSON.stringify(rows) ===
+          JSON.stringify(toSpecRows(device.specifications))
+          ? device.specifications
+          : parseSpecRows(rows);
     } catch (err) {
       showError(err instanceof Error ? err.message : "Проверь характеристики.");
       return;
@@ -97,7 +111,9 @@ export function DeviceForm({ device }: { device?: Device }) {
   return (
     <form className={styles.form} onSubmit={submit}>
       <p className="notice">
-        Изменения сохраняются в каталоге. Поля со звёздочкой обязательны.
+        {device
+          ? "Меняй только нужные поля. Если очистить производителя, модель или год, их значения сохранятся."
+          : "Поля со звёздочкой обязательны."}
       </p>
       <div
         ref={errorBox}
@@ -115,11 +131,11 @@ export function DeviceForm({ device }: { device?: Device }) {
         <legend className="sr-only">Данные устройства</legend>
         <div className={styles.grid}>
           <label>
-            Производитель *
+            Производитель{!device && " *"}
             <input
               name="manufacturer"
               defaultValue={device?.manufacturer}
-              required
+              required={!device}
               maxLength={100}
               autoComplete="off"
               aria-invalid={!!fields.manufacturer}
@@ -134,11 +150,11 @@ export function DeviceForm({ device }: { device?: Device }) {
             )}
           </label>
           <label>
-            Модель *
+            Модель{!device && " *"}
             <input
               name="model"
               defaultValue={device?.model}
-              required
+              required={!device}
               maxLength={150}
               autoComplete="off"
               aria-invalid={!!fields.model}
@@ -151,14 +167,14 @@ export function DeviceForm({ device }: { device?: Device }) {
             )}
           </label>
           <label>
-            Год выпуска *
+            Год выпуска{!device && " *"}
             <input
               name="release_year"
               type="number"
               defaultValue={device?.release_year ?? new Date().getFullYear()}
-              required
-              min={1900}
-              max={new Date().getFullYear()}
+              required={!device}
+              min={device ? undefined : 1900}
+              max={device ? undefined : new Date().getFullYear()}
               step={1}
               aria-invalid={!!fields.release_year}
               aria-describedby={fields.release_year ? "year-error" : undefined}
