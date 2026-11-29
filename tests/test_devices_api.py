@@ -204,6 +204,14 @@ def test_patch_success(
     # Утверждаем что в ответе пришло первое устройство
     assert response.json() == first_device
 
+    # Получили первое устройство
+    response = client.get(f"/devices/{first_device["id"]}")
+    # assert response.status_code == 200 утверждает, что статус код в ответе будет 200
+    # а response.text что вернется любой текст
+    assert response.status_code == 200, response.text
+    # Утверждаем что в ответе пришло первое устройство
+    assert response.json() == first_device
+
 
 def test_patch_empty_body(
     client: TestClient, laptop_payload: dict[str, Any], phone_payload: dict[str, Any]
@@ -227,12 +235,12 @@ def test_patch_empty_body(
     [
         {"manufacturer": None},
         {"model": None},
-        {"realese_year": None},
+        {"release_year": None},
         {"specifications": None},
         {"id": 99},
         {"unknown": True},
-        {"realese_year": 1899},
-        {"realese_year": 3333},
+        {"release_year": 1899},
+        {"release_year": 3333},
     ],
 )
 def test_patch_invalid_data(
@@ -270,7 +278,8 @@ def test_delete(
     response = client.delete(f"/devices/{second_device['id']}")
     # assert response.status_code == 422 утверждает, что статус код в ответе будет 422
     # response.content == b"" проверяет отсутствие контента при возврате
-    assert response.status_code == 204, response.content == b""
+    assert response.status_code == 204
+    assert response.content == b""
 
     # Получаем первое устройство
     response = client.get(f"/devices/{first_device['id']}")
@@ -287,10 +296,17 @@ def test_delete_return404(
 
     # Удаляем первое устройство
     response = client.delete(f"/devices/{first_device['id']}")
+    # Утверждаем, что при успешном удаление вернется 204
+    assert response.status_code == 204
 
     # Получаем первое устройство
     response = client.get(f"/devices/{first_device['id']}")
-    # Утверждаем что в ответе пришел status code 404
+    # Утверждаем, что в ответе пришел status code 404
+    assert response.status_code == 404
+
+    # Попытка удалить несуществующий id
+    response = client.delete("/devices/999999999")
+    # Утверждаем, что в ответе пришел status code 404
     assert response.status_code == 404
 
     # Получаем несуществующий id
@@ -326,3 +342,7 @@ def test_post_after_delete(
     assert response.status_code == 200, response.text
     # Утверждаем что в ответе пришло первое и третье устройство
     assert response.json() == [first_device, third_device]
+
+
+
+
