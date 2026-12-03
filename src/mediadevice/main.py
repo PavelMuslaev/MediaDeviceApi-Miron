@@ -9,8 +9,12 @@ from mediadevice.handlers.device.storage import (
 )
 from mediadevice.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
 
-app = FastAPI()
+app = FastAPI(title="Media Device - Каталог.")
 
+# Обращение к серверу: "Покажи мне ноутбуки отсортированные в порядке убывания по году выпуска: "
+# GET /devices?category=laptops&sort=release_year&order=desc
+# До знака ? стоит путь к списку устройств. После ? идут параметры запроса (Query-params):
+# пары имя=значения, разделяются & (амперсандом).
 
 @app.get("/devices", responses={500: {"description": "Неверная структура ответа"}})
 def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК ПУТИ
