@@ -1,5 +1,5 @@
 import json
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
@@ -15,7 +15,7 @@ app = FastAPI()
 @app.get("/devices", responses={500: {"description": "Неверная структура ответа"}})
 def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК ПУТИ
     """Возвращает список всех устройств, отсортированный по id."""
-    # Если файл повреждён, ошибка явно видна; файл не перезаписывается пустыми данными. 
+    # Если файл повреждён, ошибка явно видна; файл не перезаписывается пустыми данными.
     try:
         storage = read_storage()
     except json.JSONDecodeError:  # НЕ ПОЛУЧИЛОСЬ ПРЕОБРАЗОВАТЬ-СЕРИАЛИЗОВАТЬ ДАННЫЕ ФАЙЛА В JSON (НЕКОРРЕКТНЫЕ ДАННЫЕ ВНУТРИ ФАЙЛА)
@@ -75,23 +75,31 @@ def update_device(
     """Частично обновляет данные устройства по id или 404, если не найдено."""
     storage = read_storage()
 
-    # TODO: Написать комментарии
-    
+    # Перебираем индексы и устройства и даем им свою нумерацию, и если id устройства
+    # не совпадает с id устройства то пропускаем это устройство
     for index, device in enumerate(storage.devices):
         if device.id != device_id:
             continue
 
+        # Превращаем текущее устройство из Pydantic-модели в словарь
         current_device = device.model_dump()
+        # Превращаем новое устройство из Pydantic-модели в словарь
+        # exclude_none=True - Исключать None? ДА!
         new_device = new_device.model_dump(exclude_none=True)
 
+        # Обновляем старые данные и объединяем их с новыми
         current_device.update(new_device)
 
+        # Текущее устройство по индексу превращаем из словаря в Pydantic-модель
         storage.devices[index] = DeviceRead.model_validate(current_device)
 
+        # Обновляем хранилище
         write_storage(storage)
 
+        # Возвращаем текущее устройство
         return current_device
 
+    # Если устройства под таким id не найдено - вернем статус код 404.
     raise HTTPException(status_code=404, detail="Устройство под таким id не найдено.")
 
 
