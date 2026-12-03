@@ -37,6 +37,10 @@ class DeviceCreate(DeviceSchema):
     release_year: int = Field(ge=MIN_CREATE_DEVICE, le=CURRENT_YEAR)
     # default_factory ясно показывает: при пропуске поля создаём новый {}.
     specifications: dict[str, Any] = {}
+    
+    # Если храниться null (None) - значит, категория еще не назначена.
+    # Поле category_id указывает на поле id из класса (таблицы) Category
+    category_id: int = Field(ge=1)
 
 
 class DeviceRead(DeviceCreate):
@@ -68,6 +72,7 @@ class DeviceUpdate(DeviceSchema):
         default=None, ge=MIN_CREATE_DEVICE, le=CURRENT_YEAR
     )
     specifications: dict[str, Any] | None = None
+    category_id: int | None = Field(default=None, ge=1)
 
     @field_validator(
         # mode="before" - сделать проверку до инициализации
@@ -75,6 +80,7 @@ class DeviceUpdate(DeviceSchema):
         "model",
         "release_year",
         "specifications",
+        "category_id",
         mode="before",
     )
     @classmethod
