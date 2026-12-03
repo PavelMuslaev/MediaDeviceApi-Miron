@@ -87,7 +87,7 @@ def client(
         # После завершения теста выполнение продолжится после yield,
         # и with закроет клиента (УДАЛИТ ЕГО).
         # Стандартное raise_server_exceptions=True полезно:
-        # неожиданная ошибка приложения даст traceback + 500, а не только ответ 500.
+        # необработанное исключение приложения пробрасывается в тест.
         yield test_client
 
 
@@ -95,7 +95,7 @@ def create_device(client: TestClient, device_json: dict[str, Any]) -> dict[str, 
     """Создает устройство."""
     # Создаем устройство по url и json
     response = client.post("/devices", json=device_json)
-    # Утверждаем что в ответе пришло хоть что-нибудь и статус код 201
+    # Проверяем статус 201; при ошибке показываем тело ответа.
     assert response.status_code == 201, response.text
     # Возвращаем ответ в виде json
     return response.json()
@@ -111,7 +111,7 @@ def test_post_created_device_without_initial_get(
     # json = превращает Python словарь в тело JSON запроса.
     response = client.post("/devices", json=laptop_payload)
     # assert response.status_code == 201 утверждает, что статус код в ответе будет 201
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 201, response.text
 
     created_device = response.json()
@@ -124,7 +124,7 @@ def test_post_created_device_without_initial_get(
     # Новый GET заставит существующее приложение прочитать фейковый файл для
     # текущей ссесии клиента:
     response = client.get(f"devices/{created_device['id']}")
-    # Утверждаем что в ответе пришло хоть что-нибудь и статус код 200
+    # Проверяем статус 200; при ошибке показываем тело ответа.
     assert response.status_code == 200, response.text
     assert response.json() == created_device
 
@@ -162,7 +162,7 @@ def test_get_second_device(
     # Получили второе устройство
     response = client.get(f"/devices/{second_device['id']}")
     # Утверждаем что статус код ответа должен быть 200,
-    # И что в ответе пришел хоть какой-то текст
+    # response.text выводится только при падении проверки.
     assert response.status_code == 200, response.text
     # Утверждаем что мы записали второе устройство
     assert response.json() == second_device
@@ -178,7 +178,7 @@ def test_get_not_found_device(
     # Получаем несуществующий id
     response = client.get("/devices/999999999")
     # assert response.status_code == 404 утверждает, что статус код в ответе будет 404
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 404, response.text
     # Утверждаем что подробная информация будет предоставлена к status_code
     assert "detail" in response.json()
@@ -199,7 +199,7 @@ def test_patch_success(
     first_device.update(model="ThinkPad T777")
 
     # assert response.status_code == 200 утверждает, что статус код в ответе будет 200
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 200, response.text
     # Утверждаем что в ответе пришло первое устройство
     assert response.json() == first_device
@@ -207,7 +207,7 @@ def test_patch_success(
     # Получили первое устройство
     response = client.get(f"/devices/{first_device["id"]}")
     # assert response.status_code == 200 утверждает, что статус код в ответе будет 200
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 200, response.text
     # Утверждаем что в ответе пришло первое устройство
     assert response.json() == first_device
@@ -223,7 +223,7 @@ def test_patch_empty_body(
     # Пытаемся изменить содержимое второго устройство на пустое поле
     response = client.patch(f"/devices/{second_device['id']}", json={})
     # assert response.status_code == 200 утверждает, что статус код в ответе будет 200
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 200, response.text
     # Утверждаем что в ответе пришло второе устройство
     assert response.json() == second_device
@@ -256,7 +256,7 @@ def test_patch_invalid_data(
     # Меняем данные первого устройства на некорретные
     response = client.patch(f"/devices/{first_device['id']}", json=changes)
     # assert response.status_code == 422 утверждает, что статус код в ответе будет 422
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 422, response.text
     # Утверждаем что подробная информация будет предоставлена к status_code
     assert "detail" in response.json()
@@ -276,7 +276,7 @@ def test_delete(
 
     # Удаляем второе устройство
     response = client.delete(f"/devices/{second_device['id']}")
-    # assert response.status_code == 422 утверждает, что статус код в ответе будет 422
+    # Проверяем успешное удаление: 204.
     # response.content == b"" проверяет отсутствие контента при возврате
     assert response.status_code == 204
     assert response.content == b""
@@ -304,8 +304,8 @@ def test_delete_return404(
     # Утверждаем, что в ответе пришел status code 404
     assert response.status_code == 404
 
-    # Попытка удалить несуществующий id
-    response = client.delete("/devices/999999999")
+    # Повторный DELETE того же устройства
+    response = client.delete(f"/devices/{first_device['id']}")
     # Утверждаем, что в ответе пришел status code 404
     assert response.status_code == 404
 
@@ -326,7 +326,7 @@ def test_post_after_delete(
     response = client.delete(f"/devices/{second_device['id']}")
 
     # assert response.status_code == 204 утверждает, что статус код в ответе будет 204
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 204, response.text
 
     third_device = create_device(client, laptop_payload)
@@ -338,11 +338,7 @@ def test_post_after_delete(
     # Получаем устройства
     response = client.get("/devices")
     # assert response.status_code == 200 утверждает, что статус код в ответе будет 200
-    # а response.text что вернется любой текст
+    # response.text — сообщение при падении assert.
     assert response.status_code == 200, response.text
     # Утверждаем что в ответе пришло первое и третье устройство
     assert response.json() == [first_device, third_device]
-
-
-
-
