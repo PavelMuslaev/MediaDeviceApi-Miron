@@ -1,11 +1,14 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from mediadevice.schemas import BaseSchema
 
 
-# id=1, code="laptops" для URL, name="Ноутбуки" для экрана.
+# id=1, code="laptops" для URL, name="Ноутбуки" для пользователя.
 # Нажал на кнопку: [НОУТБУКИ] -> category=laptops, а в Query (url) записалось на английском
-class Category(BaseModel):
+class Category(BaseSchema):
     """Справочник допустимых категорий."""
-    # pattern - шаблон строки (Задаём его регулярным выражением). 
+
+    # pattern - шаблон строки (Задаём его регулярным выражением).
     # Здесь первый символ - латинская строчная буква,
     # дальше допускаются латинские буквы, цифры и дефис (пробел не подходит).
     # ^ - обозначает начало строки
@@ -14,9 +17,3 @@ class Category(BaseModel):
     id: int = Field(ge=1)
     code: str = Field(pattern=r"^[a-z][a-z0-9-]*$")
     name: str = Field(min_length=1)
-
-
-
-
-
-
