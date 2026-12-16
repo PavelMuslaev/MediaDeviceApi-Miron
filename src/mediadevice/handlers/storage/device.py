@@ -1,10 +1,10 @@
-import json
 from pathlib import Path
-from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mediadevice.handlers.storage.base import Storage
 from mediadevice.schemas.device import DeviceRead
+
 
 # ----------------------- Путь к файлу -----------------------------
 # При размещении модуля mediadevice/handlers/device/storage.py
@@ -52,7 +52,7 @@ for path in DEVICE_FILE.resolve().parents:
 
 
 # ----------------------- Схема всего файла -----------------------
-class DeviceStorageState(BaseModel):
+class DeviceState(BaseModel):
     """Содержимое JSON-файла: следующий id и список устройств."""
 
     model_config = ConfigDict(
@@ -77,31 +77,11 @@ class DeviceStorageState(BaseModel):
     # 2) next_id > max(id).
 
 
-# ----------------------- Чтение всего файла -----------------------
-def read_storage(path: Path = DEVICE_FILE) -> DeviceStorageState:
-    """Прочитать хранилище; при отсутвии файла создать пустое хранилище."""
-
-    # Значение по умолчанию вычисяется при определении функции (автоматически);
-    # для другого фалй передавай path явно, не меняя глобальную константу.
-    try:
-        with open(path, "r", encoding="utf-8") as file:
-            raw_data: dict[str, Any] = json.load(file)
-    except FileNotFoundError:
-        # Только отсутствие файла означает "первый запуск".
-        # Существующий пустой/повреждённый файл - другой случай!
-        state = DeviceStorageState(next_id=1, devices=[])
-        write_storage(state, path)
-        return state
-
-    return DeviceStorageState.model_validate(raw_data)  # Из словаря в Pydantic-модель
-
-
-# ----------------------- Сохранение файла -----------------------
-def write_storage(state: DeviceStorageState, path: Path = DEVICE_FILE) -> None:
-    # mkdir - make directory (создать папку)
-    # exist_ok=False - если папки нет то создаст, а если папка есть то не создаст ее и вызовет трассировку.
-    # exist_ok=True - если папки нет то создаст, а если папка есть то не создаст и промолчит.
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(state.model_dump(), file, indent=4, ensure_ascii=False)
+class DeviceStorage(Storage):
+    def __init__(
+        self,
+        path: Path = DEVICE_FILE,
+        model=DeviceState,
+        empty_state=DeviceState(next_id=1, devices=[]),
+    ):
+        super().__init__(path, model, empty_state)
