@@ -3,10 +3,7 @@ from typing import Annotated
 
 from fastapi import HTTPException, Path, APIRouter
 
-from mediadevice.handlers.device.storage import (
-    read_storage,
-    write_storage,
-)
+from mediadevice.handlers.storage import read_device, write_device
 from mediadevice.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
 
 router = APIRouter(prefix="/devices", tags=["devices"])
@@ -21,7 +18,7 @@ def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК П
     """Возвращает список всех устройств, отсортированный по id."""
     # Если файл повреждён, ошибка явно видна; файл не перезаписывается пустыми данными.
     try:
-        storage = read_storage()
+        storage = read_device()
     except json.JSONDecodeError:  # НЕ ПОЛУЧИЛОСЬ ПРЕОБРАЗОВАТЬ-СЕРИАЛИЗОВАТЬ ДАННЫЕ ФАЙЛА В JSON (НЕКОРРЕКТНЫЕ ДАННЫЕ ВНУТРИ ФАЙЛА)
         raise HTTPException(status_code=500, detail="Неверная структура ответа")
 
@@ -35,7 +32,7 @@ def get_devices() -> list[DeviceRead]:  # ФУНКЦИЯ ОБРАБОТЧИК П
 # чтобы проверить, что id больше или равно 1
 def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
     """Возвращает устройство по id или 404, если не найдено."""
-    storage = read_storage()
+    storage = read_device()
 
     for device in storage.devices:
         if device.id != device_id:
@@ -50,7 +47,7 @@ def get_device(device_id: Annotated[int, Path(ge=1)]) -> DeviceRead:
 def create_device(create_device: DeviceCreate) -> DeviceRead:
     """Создаёт новое устройство с автоматическим id и сохраняет в файл."""
     # Читаю хранилище с устройствами
-    storage = read_storage()
+    storage = read_device()
 
     # Получаю следующий id из хранилища
     next_id = storage.next_id
@@ -62,7 +59,7 @@ def create_device(create_device: DeviceCreate) -> DeviceRead:
     storage.next_id += 1
 
     # Записываю обновленное хранилище
-    write_storage(storage)
+    write_device(storage)
 
     return new_device
 
@@ -77,7 +74,7 @@ def update_device(
     device_id: Annotated[int, Path(ge=1)], new_device: DeviceUpdate
 ) -> DeviceRead:
     """Частично обновляет данные устройства по id или 404, если не найдено."""
-    storage = read_storage()
+    storage = read_device()
 
     # Перебираем индексы и устройства и даем им свою нумерацию, и если id устройства
     # не совпадает с id устройства то пропускаем это устройство
@@ -98,7 +95,7 @@ def update_device(
         storage.devices[index] = DeviceRead.model_validate(current_device)
 
         # Обновляем хранилище
-        write_storage(storage)
+        write_device(storage)
 
         # Возвращаем текущее устройство
         return current_device
@@ -115,7 +112,7 @@ def update_device(
 def delete_device(device_id: Annotated[int, Path(ge=1)]) -> None:
     """Удаляет устройство по id или 404, если не найдено"""
     # Читаю хранилище с устройствами
-    storage = read_storage()
+    storage = read_device()
 
     # Перебираю устройства из хранилища и если устройства с таким id нету, то скипаем его
     for device in storage.devices:
@@ -125,7 +122,7 @@ def delete_device(device_id: Annotated[int, Path(ge=1)]) -> None:
         # Убираем из хранилища устройство, если устройство с таким id найдено
         storage.devices.remove(device)
         # Записываем обновленное хранилище
-        write_storage(storage)
+        write_device(storage)
 
         return
 
