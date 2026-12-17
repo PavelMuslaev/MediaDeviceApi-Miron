@@ -20,11 +20,29 @@ class CategoryState(BaseModel):
     categories: list[Category] = Field(default_factory=list)
 
 
+def create_empty_state() -> CategoryState:
+    return CategoryState(categories=[])
+
+
 class CategoryStorage(Storage):
     def __init__(
         self,
+        # Параметр path: Экземпляр класса Path
         path: Path = CATEGORY_FILE,
-        model=CategoryState,
-        empty_state=CategoryState(categories=[]),
+        # Параметр empty_state: Сам класс CategoryState
+        model: type[CategoryState] = CategoryState,
+        # Параметр empty_state: Экземпляр класса CategoryState
+        empty_state: CategoryState = create_empty_state,
     ):
         super().__init__(path, model, empty_state)
+
+
+def read_storage(path: Path = CATEGORY_FILE) -> CategoryState:
+    return CategoryStorage(path=path).read()
+
+
+def write_storage(
+    state: CategoryState,
+    path: Path = CATEGORY_FILE,
+) -> None:
+    CategoryStorage(path=path).write(state)
