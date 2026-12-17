@@ -77,11 +77,26 @@ class DeviceState(BaseModel):
     # 2) next_id > max(id).
 
 
+def create_empty_state():
+    return DeviceState(next_id=1, devices=[])
+
+
 class DeviceStorage(Storage):
     def __init__(
         self,
+        # Параметр path: Экземпляр класса Path
         path: Path = DEVICE_FILE,
-        model=DeviceState,
-        empty_state=DeviceState(next_id=1, devices=[]),
+        # Параметр model: Сам класс DeviceState
+        model: type[DeviceState] = DeviceState,
+        # Параметр empty_state: Экземпляр класса DeviceState
+        empty_state: DeviceState = create_empty_state,
     ):
         super().__init__(path, model, empty_state)
+
+
+def read_storage(path: Path = DEVICE_FILE) -> DeviceState:
+    return DeviceStorage(path=path).read()
+
+
+def write_storage(state: DeviceState, path: Path = DEVICE_FILE) -> None:
+    DeviceStorage(path=path).write(state)
