@@ -7,22 +7,21 @@ class Storage:
     def __init__(self, path: Path, model, empty_state):
         self.path = path
         self.model = model
-        self.empty_state = empty_state
-    
+        self.empty_state = empty_state()
+
     def read(self):
         """Прочитать хранилище; при отсутвии файла создать пустое хранилище."""
         try:
             with open(self.path, "r", encoding="utf-8") as file:
                 raw_data: dict[str, Any] = json.load(file)
         except FileNotFoundError:
-            self.write(self.empty_state, self.path)
+            self.write(self.empty_state)
             return self.empty_state
         else:
             return self.model.model_validate(raw_data)  # Из словаря в Pydantic-модель
 
-
     # ----------------------- Сохранение файла -----------------------
-    def write(self, state):
+    def write(self, state) -> None:
         if not isinstance(state, self.model):
             raise TypeError
 
