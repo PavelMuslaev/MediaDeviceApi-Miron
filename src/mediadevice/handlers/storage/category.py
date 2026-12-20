@@ -1,8 +1,7 @@
 from pathlib import Path
+from typing import Callable
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from mediadevice.handlers.storage.base import Storage
+from mediadevice.handlers.storage.base import Storage, BaseState
 from mediadevice.schemas.category import Category
 
 # ----------------------- Путь к файлу -----------------------------
@@ -10,14 +9,10 @@ CATEGORY_FILE = Path(__file__).resolve().parents[2] / "data" / "categories.json"
 
 
 # ----------------------- Схема всего файла -----------------------
-class CategoryState(BaseModel):
-    """Содержимое JSON-файла: следующий id и список устройств."""
+class CategoryState(BaseState):
+    """Содержимое JSON-файла: следующий id и список категорий."""
 
-    model_config = ConfigDict(
-        extra="forbid"  # Запрещает дополнительные поля
-    )
-
-    categories: list[Category] = Field(default_factory=list)
+    categories: list[Category]
 
 
 def create_empty_state() -> CategoryState:
@@ -32,7 +27,7 @@ class CategoryStorage(Storage):
         # Параметр empty_state: Сам класс CategoryState
         model: type[CategoryState] = CategoryState,
         # Параметр empty_state: Экземпляр класса CategoryState
-        empty_state: CategoryState = create_empty_state,
+        empty_state: Callable[[], CategoryState] = create_empty_state,
     ):
         super().__init__(path, model, empty_state)
 
