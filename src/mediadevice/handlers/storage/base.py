@@ -1,15 +1,25 @@
 import json
-from typing import Any
+from typing import Any, Callable
 from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class BaseState(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    next_id: int = Field(ge=1)
 
 
 class Storage:
-    def __init__(self, path: Path, model, empty_state):
+    def __init__(
+        self, path: Path, model: type[BaseModel], empty_state: Callable[[], BaseModel]
+    ):
         self.path = path
         self.model = model
         self.empty_state = empty_state()
 
-    def read(self):
+    def read(self) -> BaseModel:
         """Прочитать хранилище; при отсутвии файла создать пустое хранилище."""
         try:
             with open(self.path, "r", encoding="utf-8") as file:
