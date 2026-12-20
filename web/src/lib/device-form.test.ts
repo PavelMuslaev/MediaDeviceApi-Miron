@@ -8,6 +8,7 @@ import {
 import { formatSpecValue, isPositiveId } from "./device-values";
 const device: Device = {
   id: 1,
+  category_id: 2,
   manufacturer: "Lenovo",
   model: "T14",
   release_year: 2024,
@@ -29,6 +30,7 @@ describe("JSON specifications and PATCH contract", () => {
   it("includes only changed fields in PATCH", () =>
     expect(
       changedDeviceFields(device, {
+        category_id: 2,
         manufacturer: "Lenovo",
         model: "T14 Gen 5",
         release_year: 2024,
@@ -38,6 +40,7 @@ describe("JSON specifications and PATCH contract", () => {
   it("sends an explicit empty object to clear specifications", () =>
     expect(
       changedDeviceFields(device, {
+        category_id: 2,
         manufacturer: "Lenovo",
         model: "T14",
         release_year: 2024,
@@ -77,5 +80,11 @@ describe("JSON specifications and PATCH contract", () => {
     for (const id of ["0", "-1", "abc", "1.5", "01", "9007199254740992"])
       expect(isPositiveId(id)).toBe(false);
     expect(isPositiveId("123")).toBe(true);
+  });
+});
+
+it("sends a numeric category alone when it changes", () => {
+  expect(changedDeviceFields(device, { ...device, category_id: 3 })).toEqual({
+    category_id: 3,
   });
 });

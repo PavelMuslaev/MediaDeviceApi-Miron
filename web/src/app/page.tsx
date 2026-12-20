@@ -1,18 +1,8 @@
 import Link from "next/link";
-import { serverDeviceApi } from "@/lib/api/server";
-import type { Device } from "@/lib/device-form";
 import { getSiteSettings } from "@/lib/server-config";
 import { DeviceCatalog } from "@/features/devices/catalog";
 import { Icon } from "@/components/icons";
 export default async function Home() {
-  let devices: Device[] | undefined;
-  let error: string | undefined;
-  try {
-    devices = await serverDeviceApi().list();
-  } catch (err) {
-    error =
-      err instanceof Error ? err.message : "Не удалось загрузить устройства.";
-  }
   const { writesEnabled } = getSiteSettings();
   return (
     <div className="page home-page">
@@ -44,7 +34,7 @@ export default async function Home() {
                 name="q"
                 type="search"
                 id="home-search"
-                placeholder="Модель, бренд или характеристика"
+                placeholder="Модель или производитель"
                 required
                 maxLength={200}
               />
@@ -57,7 +47,7 @@ export default async function Home() {
             <span>Например:</span>
             <Link href="/devices?q=Lenovo">Lenovo</Link>
             <Link href="/devices?q=Samsung">Samsung</Link>
-            <Link href="/devices?q=512">512 ГБ</Link>
+            <Link href="/devices?q=ThinkPad">ThinkPad</Link>
           </div>
           <div className="start-paths">
             <Link href="/devices">
@@ -69,7 +59,7 @@ export default async function Home() {
             <Link href="/reviews">
               <Icon name="edit" />
               <b>Читать обзоры</b>
-              <span>Раздел в разработке</span>
+              <span>По модели устройства</span>
               <i>↗</i>
             </Link>
           </div>
@@ -98,14 +88,14 @@ export default async function Home() {
           Весь каталог <Icon name="arrow" />
         </Link>
       </div>
-      <DeviceCatalog initialData={devices} initialError={error} compact />
+      <DeviceCatalog compact />
       <section className="journal-preview">
         <div>
           <p className="eyebrow">ОПЫТ / АВТОРСКИЕ МАТЕРИАЛЫ</p>
           <h2>За цифрами — опыт.</h2>
-          <p>Готовим место для историй, выводов и полезных обзоров.</p>
+          <p>Выбери устройство и прочитай, как оно показало себя в работе.</p>
           <Link className="btn" href="/reviews">
-            Что уже доступно <Icon name="arrow" />
+            К обзорам <Icon name="arrow" />
           </Link>
         </div>
         <div className="journal-mark" aria-hidden="true">

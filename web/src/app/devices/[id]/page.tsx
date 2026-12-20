@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { DeviceReviews } from "@/features/devices/reviews";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { serverDeviceApi } from "@/lib/api/server";
@@ -32,7 +34,12 @@ export default async function DevicePage({
     );
   }
   const { writesEnabled } = getSiteSettings();
-  const saved = (await searchParams).saved === "1";
+  const search = await searchParams;
+  const saved = search.saved === "1";
+  const categories = await serverDeviceApi()
+    .categories()
+    .catch(() => null);
+  const category = categories?.find((c) => c.id === device.category_id);
   return (
     <div className="page">
       <div className="breadcrumbs">
@@ -57,6 +64,18 @@ export default async function DevicePage({
           </p>
           <h1>{device.model}</h1>
           <p className="device-id">Устройство № {device.id}</p>
+          {category ? (
+            <Link
+              className="text-link"
+              href={"/devices?category=" + encodeURIComponent(category.code)}
+            >
+              {category.name} ↗
+            </Link>
+          ) : categories ? (
+            <p className="notice">Категория недоступна.</p>
+          ) : (
+            <ApiFailure message="Не удалось загрузить категорию." />
+          )}
           <dl className="spec-list detail-specs">
             {Object.entries(device.specifications).map(([k, v]) => (
               <div key={k}>
@@ -78,17 +97,12 @@ export default async function DevicePage({
           )}
         </div>
       </section>
-      <section className="related-section">
-        <div>
-          <p className="eyebrow">ОПЫТ / ЖУРНАЛ</p>
-          <h2>А как это в жизни?</h2>
-          <p>
-            Раздел обзоров ещё разрабатывается. Каталог устройств уже доступен.
-          </p>
-        </div>
-        <Link href="/reviews" className="btn">
-          Перейти к обзорам ↗
-        </Link>
+      <section id="reviews" className="v1-reviews">
+        <p className="eyebrow">ОПЫТ / ЖУРНАЛ</p>
+        <h2>Обзоры устройства</h2>
+        <Suspense fallback={<p role="status">Загружаем обзоры…</p>}>
+          <DeviceReviews id={device.id} params={search} />
+        </Suspense>
       </section>
     </div>
   );

@@ -22,6 +22,7 @@ it("returns field errors from FastAPI 422", async () => {
   );
   await expect(
     api.create({
+      category_id: 1,
       manufacturer: "A",
       model: "B",
       release_year: 1,
@@ -38,6 +39,7 @@ it("sends PATCH without adding omitted fields", async () => {
     body = await (input as Request).text();
     return Response.json({
       id: 1,
+      category_id: 1,
       manufacturer: "A",
       model: "B",
       release_year: 2024,
@@ -53,4 +55,45 @@ it("turns network failures into a retryable connection error", async () => {
   });
   await expect(api.list()).rejects.toBeInstanceOf(ApiError);
   await expect(api.list()).rejects.toMatchObject({ status: 0 });
+});
+
+it("sends only names on category writes and preserves a conflict", async () => {
+  const calls: Request[] = [];
+  const api = createDeviceApi("http://test.local", async (input) => {
+    const req = input as Request;
+    calls.push(req);
+    if (req.method === "DELETE")
+      return Response.json({ detail: "Есть устройства" }, { status: 409 });
+    return Response.json({ id: 5, name: "Игры", code: "igry" });
+  });
+  await api.createCategory("Игры");
+  await api.renameCategory(5, "Игровые");
+  await expect(api.deleteCategory(5)).rejects.toMatchObject({ status: 409 });
+  expect(calls.map((r) => [r.method, new URL(r.url).pathname])).toEqual([
+    ["POST", "/categories"],
+    ["PATCH", "/categories/5"],
+    ["DELETE", "/categories/5"],
+  ]);
+  expect(await calls[0].json()).toEqual({ name: "Игры" });
+  expect(await calls[1].json()).toEqual({ name: "Игровые" });
+});
+it("passes selection parameters to the correct server resources", async () => {
+  const paths: string[] = [];
+  const api = createDeviceApi("http://test.local", async (input) => {
+    paths.push((input as Request).url);
+    return Response.json([]);
+  });
+  await api.list({
+    category: "noutbuki",
+    manufacturer: "Lenovo",
+    sort: "release_year",
+    order: "desc",
+    limit: 10,
+    offset: 0,
+  });
+  await api.reviews(7, { q: "OLED", sort: "title" });
+  expect(paths).toEqual([
+    "http://test.local/devices?category=noutbuki&manufacturer=Lenovo&sort=release_year&order=desc&limit=10&offset=0",
+    "http://test.local/devices/7/reviews?q=OLED&sort=title",
+  ]);
 });

@@ -13,7 +13,8 @@ export const plannedFeatures = {
   },
   reviews: {
     title: "Авторские обзоры",
-    description: "Готовим публикации, чтение и редактор обзоров.",
+    description:
+      "Готовим редактор и публикацию обзоров. Читать обзоры уже можно в карточках устройств.",
     tag: "ЖУРНАЛ",
     meme: {
       src: "/signal/work-reviews-v2.webp",
@@ -45,19 +46,6 @@ export const plannedFeatures = {
       label: "НА ПОСТУ БЕЗ ВЫХОДНЫХ",
       caption: "{developer}, запускай модерацию. Я уже на посту.",
       neutralCaption: "Модерация ещё готовится. Я уже на посту.",
-    },
-  },
-  categories: {
-    title: "Категории устройств",
-    description:
-      "Разделение каталога по категориям появится на следующем этапе.",
-    tag: "КАТАЛОГ",
-    meme: {
-      src: "/signal/work-categories-v2.webp",
-      alt: "Хомяк сортирует провода и компьютерные мыши по красным коробкам",
-      label: "ОТДЕЛ БОРЬБЫ С ХАОСОМ",
-      caption: "{developer} раскладывает всё по полочкам.",
-      neutralCaption: "Раскладываем всё по полочкам. Даже хомяка.",
     },
   },
 } as const;

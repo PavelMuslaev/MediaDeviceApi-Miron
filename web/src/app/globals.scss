@@ -1719,3 +1719,71 @@ dialog > p {
     scroll-behavior: auto !important;
   }
 }
+
+.v1-controls,
+.v1-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin: 24px 0;
+}
+.v1-controls label {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 155px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.v1-controls input,
+.v1-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.v1-row {
+  margin: 0;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.v1-row > a {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2vw, 26px);
+}
+.v1-row > a:hover {
+  color: var(--accent);
+}
+.v1-reviews {
+  margin: 64px 0 30px;
+}
+.v1-reviews h2 {
+  font: 700 clamp(26px, 4vw, 48px)/1.15 var(--font-display);
+  letter-spacing: -0.04em;
+}
+.v1-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-size: 18px;
+  max-width: 70ch;
+  margin: 30px 0;
+}
+@media (max-width: 600px) {
+  .v1-controls label {
+    flex-basis: 100%;
+  }
+  .v1-row .btn-row {
+    flex-wrap: wrap;
+  }
+}

@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
-import { createDeviceApi } from "@/lib/api/client";
+import { ApiError, createDeviceApi } from "@/lib/api/client";
 import type { Device } from "@/lib/device-form";
 const api = createDeviceApi("/api");
 export function DeleteDevice({ device }: { device: Device }) {
@@ -55,7 +55,9 @@ export function DeleteDevice({ device }: { device: Device }) {
         </p>
         {mutation.error && (
           <p role="alert" className="form-error">
-            {mutation.error.message}
+            {mutation.error instanceof ApiError && mutation.error.status === 409
+              ? "У устройства есть обзоры. Удалить его нельзя."
+              : mutation.error.message}
           </p>
         )}
         <div className="btn-row">

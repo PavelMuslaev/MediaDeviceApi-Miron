@@ -39,15 +39,16 @@ const jsonError = (status: number, detail: string) =>
     { detail },
     { status, headers: { "Cache-Control": "no-store" } },
   );
-export async function proxyDeviceRequest(
+export async function proxyCatalogRequest(
   request: NextRequest,
+  resource: "categories" | "devices",
   id?: string,
 ): Promise<Response> {
   if (id !== undefined && !isPositiveId(id))
-    return jsonError(422, "Некорректный ID устройства.");
+    return jsonError(422, "Некорректный ID записи.");
   const write = request.method !== "GET";
   if (write && !getSiteSettings().writesEnabled)
-    return jsonError(403, "Изменение устройств отключено для этого стенда.");
+    return jsonError(403, "Редактирование отключено для этого стенда.");
   if (write && !isSameOriginRequest(request.headers, request.url))
     return jsonError(403, "Запрос изменения должен поступить с этого сайта.");
   let body: string | undefined;
@@ -70,20 +71,32 @@ export async function proxyDeviceRequest(
     }
   }
   try {
-    const upstream = await fetch(
-      `${getApiBaseUrl()}/devices${id ? "/" + id : ""}`,
-      {
-        method: request.method,
-        body,
-        headers: {
-          Accept: "application/json",
-          ...(body ? { "Content-Type": "application/json" } : {}),
-        },
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(8000),
+    const url = new URL(`${getApiBaseUrl()}/${resource}${id ? "/" + id : ""}`);
+    if (!write && resource === "devices" && !id) {
+      for (const key of [
+        "q",
+        "category",
+        "manufacturer",
+        "sort",
+        "order",
+        "limit",
+        "offset",
+      ]) {
+        const value = request.nextUrl.searchParams.get(key);
+        if (value !== null) url.searchParams.set(key, value);
+      }
+    }
+    const upstream = await fetch(url, {
+      method: request.method,
+      body,
+      headers: {
+        Accept: "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
       },
-    );
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
     if (upstream.status === 204)
       return new Response(null, {
         status: 204,
