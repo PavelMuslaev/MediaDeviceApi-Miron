@@ -60,6 +60,7 @@ export function changedDeviceFields(
 ): Partial<DeviceInput> {
   const keys = [
     "manufacturer",
+    "category_id",
     "model",
     "release_year",
     "specifications",

@@ -3,8 +3,12 @@ import type { Device } from "@/lib/device-form";
 import { formatSpecValue, specificationLabel } from "@/lib/device-values";
 export function DeviceCard({
   device,
+  reviews = false,
+  category,
   editable = false,
 }: {
+  reviews?: boolean;
+  category?: string;
   device: Device;
   editable?: boolean;
 }) {
@@ -12,7 +16,7 @@ export function DeviceCard({
     <article className="device-card">
       <Link
         className="device-media"
-        href={`/devices/${device.id}`}
+        href={`/devices/${device.id}${reviews ? "#reviews" : ""}`}
         aria-label={`Открыть ${device.manufacturer} ${device.model}`}
       >
         <img
@@ -29,8 +33,11 @@ export function DeviceCard({
           <span> / {device.release_year}</span>
         </span>
         <h3>
-          <Link href={`/devices/${device.id}`}>{device.model}</Link>
+          <Link href={`/devices/${device.id}${reviews ? "#reviews" : ""}`}>
+            {device.model}
+          </Link>
         </h3>
+        <p className="muted small">{category ?? "Категория недоступна"}</p>
         <dl className="spec-list">
           {Object.entries(device.specifications)
             .slice(0, 3)
@@ -45,8 +52,8 @@ export function DeviceCard({
           <p className="muted small">Характеристики пока не заполнены</p>
         )}
         <div className="device-card-foot">
-          <Link href={`/devices/${device.id}`}>
-            Характеристики <span>↗</span>
+          <Link href={`/devices/${device.id}${reviews ? "#reviews" : ""}`}>
+            {reviews ? "К обзорам" : "Характеристики"} <span>↗</span>
           </Link>
           {editable && (
             <Link href={`/devices/${device.id}/edit`}>Изменить</Link>

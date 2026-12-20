@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { createDeviceApi, ApiError } from "@/lib/api/client";
 import {
@@ -18,6 +18,13 @@ const api = createDeviceApi("/api");
 export function DeviceForm({ device }: { device?: Device }) {
   const router = useRouter();
   const queries = useQueryClient();
+  const categories = useQuery({
+    queryKey: ["categories"],
+    queryFn: ({ signal }) => api.categories(signal),
+    staleTime: 0,
+  });
+  const [selected, setSelected] = useState(String(device?.category_id ?? ""));
+  const current = categories.data?.find((c) => String(c.id) === selected);
   const [rows, setRows] = useState<SpecRow[]>(() =>
     toSpecRows(device?.specifications ?? {}),
   );
@@ -53,6 +60,10 @@ export function DeviceForm({ device }: { device?: Device }) {
     setError("");
     setFields({});
     const data = new FormData(event.currentTarget);
+    if (!current || !Number.isSafeInteger(current.id) || current.id < 1) {
+      showError("Выбери категорию из списка.");
+      return;
+    }
     const manufacturer =
       String(data.get("manufacturer") ?? "").trim() ||
       device?.manufacturer ||
@@ -92,6 +103,7 @@ export function DeviceForm({ device }: { device?: Device }) {
     inFlight.current = true;
     try {
       const saved = await mutation.mutateAsync({
+        category_id: current.id,
         manufacturer,
         model,
         release_year,
@@ -101,6 +113,8 @@ export function DeviceForm({ device }: { device?: Device }) {
       router.push(`/devices/${saved.id}?saved=1`);
       router.refresh();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 422)
+        void categories.refetch();
       showError(
         err instanceof Error ? err.message : "Не удалось сохранить устройство.",
         err instanceof ApiError ? err.fields : {},
@@ -167,6 +181,34 @@ export function DeviceForm({ device }: { device?: Device }) {
             )}
           </label>
           <label>
+            Категория{!device && " *"}
+            <select
+              name="category_id"
+              required
+              value={current ? selected : ""}
+              onChange={(e) => setSelected(e.target.value)}
+              disabled={!categories.data?.length}
+              aria-invalid={!!fields.category_id}
+            >
+              <option value="" disabled>
+                {categories.isPending
+                  ? "Загружаем категории…"
+                  : "Выбери категорию"}
+              </option>
+              {categories.data?.map((c) => (
+                <option value={c.id} key={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {fields.category_id && (
+              <small className="field-error">{fields.category_id}</small>
+            )}
+            {categories.isSuccess && selected && !current && (
+              <small>Категория недоступна. Выбери другую.</small>
+            )}
+          </label>
+          <label>
             Год выпуска{!device && " *"}
             <input
               name="release_year"
@@ -186,6 +228,27 @@ export function DeviceForm({ device }: { device?: Device }) {
             )}
           </label>
         </div>
+        {categories.isError && (
+          <p role="alert" className="form-error">
+            {categories.error.message}{" "}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void categories.refetch()}
+            >
+              Повторить
+            </button>
+          </p>
+        )}
+        {categories.isSuccess && !categories.data.length && (
+          <p className="notice">
+            Сначала{" "}
+            <Link href="/categories" className="text-link">
+              создай категорию ↗
+            </Link>
+            , затем вернись к устройству.
+          </p>
+        )}
         <div className={styles.specHeading}>
           <div>
             <h2>Характеристики</h2>
@@ -301,7 +364,11 @@ export function DeviceForm({ device }: { device?: Device }) {
           <p className="field-error">{fields.specifications}</p>
         )}
         <div className={styles.actions}>
-          <button className="btn primary" type="submit">
+          <button
+            className="btn primary"
+            type="submit"
+            disabled={!current || categories.isError}
+          >
             {mutation.isPending
               ? "Сохраняем…"
               : mutation.isSuccess

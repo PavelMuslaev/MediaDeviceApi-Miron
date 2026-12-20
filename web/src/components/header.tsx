@@ -69,10 +69,16 @@ export function Header() {
             Устройства
           </Link>
           <Link
+            href="/categories"
+            aria-current={pathname === "/categories" ? "page" : undefined}
+          >
+            Категории
+          </Link>
+          <Link
             href="/reviews"
             aria-current={pathname.startsWith("/reviews") ? "page" : undefined}
           >
-            Обзоры <small>скоро</small>
+            Обзоры
           </Link>
           <Link
             href="/about"
@@ -147,9 +153,7 @@ export function Header() {
           onSubmit={() => dialog.current?.close()}
           className="dialog-search"
         >
-          <label htmlFor="header-search">
-            Модель, производитель или характеристика
-          </label>
+          <label htmlFor="header-search">Модель или производитель</label>
           <input
             id="header-search"
             name="q"
