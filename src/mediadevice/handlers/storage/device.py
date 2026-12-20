@@ -1,8 +1,7 @@
 from pathlib import Path
+from typing import Callable
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from mediadevice.handlers.storage.base import Storage
+from mediadevice.handlers.storage.base import Storage, BaseState
 from mediadevice.schemas.device import DeviceRead
 
 
@@ -52,17 +51,9 @@ for path in DEVICE_FILE.resolve().parents:
 
 
 # ----------------------- Схема всего файла -----------------------
-class DeviceState(BaseModel):
+class DeviceState(BaseState):
     """Содержимое JSON-файла: следующий id и список устройств."""
 
-    model_config = ConfigDict(
-        extra="forbid"  # Запрещает дополнительные поля
-    )
-
-    # Здесь специально НЕТ значения по умолчанию.
-    # Если существующий файл содержит {}, это ошибка структуры,
-    # а не повод молча превратить его в пустой каталог.
-    next_id: int = Field(ge=1)
     devices: list[DeviceRead]
 
     # Это схема внутреннего состояния, а не еще одна схема HTTP-запроса.
@@ -77,7 +68,7 @@ class DeviceState(BaseModel):
     # 2) next_id > max(id).
 
 
-def create_empty_state():
+def create_empty_state() -> DeviceState:
     return DeviceState(next_id=1, devices=[])
 
 
@@ -89,7 +80,7 @@ class DeviceStorage(Storage):
         # Параметр model: Сам класс DeviceState
         model: type[DeviceState] = DeviceState,
         # Параметр empty_state: Экземпляр класса DeviceState
-        empty_state: DeviceState = create_empty_state,
+        empty_state: Callable[[], DeviceState] = create_empty_state,
     ):
         super().__init__(path, model, empty_state)
 
