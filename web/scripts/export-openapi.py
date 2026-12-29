@@ -1,4 +1,5 @@
 """Export the current FastAPI schema without starting a server or touching storage."""
+
 import contextlib
 import io
 import json
@@ -12,5 +13,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     from mediadevice.main import app
 
 path = root / "web" / "openapi.json"
-path.write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+path.write_text(
+    json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
 print(f"Exported {len(app.openapi()['paths'])} API paths to web/openapi.json")

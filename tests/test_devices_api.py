@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mediadevice import main as api
-from mediadevice.handlers.device import storage
+from mediadevice.api import device as api_device
+from mediadevice.handlers.storage import read_device, write_device, DeviceState
 
 
 # FIXTURES: подготовка окружения и исходных данных.
@@ -31,6 +32,7 @@ def laptop_payload() -> dict[str, Any]:
             "ram_gb": 16,
             "storage_gb": 512,
         },
+        "category_id": 1,
     }
 
 
@@ -42,6 +44,7 @@ def phone_payload() -> dict[str, Any]:
         "model": "Galaxy S24",
         "release_year": 2024,
         "specifications": {"storage_gb": 256},
+        "category_id": 1,
     }
 
 
@@ -59,11 +62,11 @@ def client(
     # Поэтому monkeypatch.setattr(storage, "DEVICE_FILE", storage_path)
     # после импорта НЕ переключит существующий аргумент по умолчанию.
     # Вместо этого маленькие функции обёртки явно передают нужный путь:
-    def read_test_storage() -> storage.DeviceStorageState:
-        return storage.read_storage(path=storage_path)
+    def read_test_storage() -> DeviceState:
+        return read_device(path=storage_path)
 
-    def write_test_storage(state: storage.DeviceStorageState) -> None:
-        storage.write_storage(state=state, path=storage_path)
+    def write_test_storage(state: DeviceState) -> None:
+        write_device(state=state, path=storage_path)
 
     # main.py использует 'from ... storage import read_storage, write_storage'.
     # Обработчики пути ищут эти имена в своём модуле main, поэтому меняем наш псевдоним api.
@@ -74,8 +77,8 @@ def client(
     # target (1 параметр) = модуль, в котором мы хотим совершить подмену
     # name (2 параметр) = что мы хотим подменить
     # value (3 параметр) = на что мы хотим подменить
-    monkeypatch.setattr(api, "read_storage", read_test_storage)
-    monkeypatch.setattr(api, "write_storage", write_test_storage)
+    monkeypatch.setattr(api_device, "read_device", read_test_storage)
+    monkeypatch.setattr(api_device, "write_device", write_test_storage)
 
     # monkeypatch - временная замена двух ссылок на настоящие функции (ПОЧТИ КАК Mock).
     # После теста pytest автоматически восстановит заменённые ссылки.
@@ -205,7 +208,7 @@ def test_patch_success(
     assert response.json() == first_device
 
     # Получили первое устройство
-    response = client.get(f"/devices/{first_device["id"]}")
+    response = client.get(f"/devices/{first_device['id']}")
     # assert response.status_code == 200 утверждает, что статус код в ответе будет 200
     # response.text — сообщение при падении assert.
     assert response.status_code == 200, response.text

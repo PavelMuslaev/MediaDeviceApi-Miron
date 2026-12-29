@@ -1,10 +1,9 @@
-import json
 from pathlib import Path
-from typing import Any
+from typing import Callable
 
-from pydantic import BaseModel, ConfigDict, Field
-
+from mediadevice.handlers.storage.base import Storage, BaseState
 from mediadevice.schemas.device import DeviceRead
+
 
 # ----------------------- Путь к файлу -----------------------------
 # При размещении модуля mediadevice/handlers/device/storage.py
@@ -52,17 +51,9 @@ for path in DEVICE_FILE.resolve().parents:
 
 
 # ----------------------- Схема всего файла -----------------------
-class DeviceStorageState(BaseModel):
+class DeviceState(BaseState):
     """Содержимое JSON-файла: следующий id и список устройств."""
 
-    model_config = ConfigDict(
-        extra="forbid"  # Запрещает дополнительные поля
-    )
-
-    # Здесь специально НЕТ значения по умолчанию.
-    # Если существующий файл содержит {}, это ошибка структуры,
-    # а не повод молча превратить его в пустой каталог.
-    next_id: int = Field(ge=1)
     devices: list[DeviceRead]
 
     # Это схема внутреннего состояния, а не еще одна схема HTTP-запроса.
@@ -77,31 +68,26 @@ class DeviceStorageState(BaseModel):
     # 2) next_id > max(id).
 
 
-# ----------------------- Чтение всего файла -----------------------
-def read_storage(path: Path = DEVICE_FILE) -> DeviceStorageState:
-    """Прочитать хранилище; при отсутвии файла создать пустое хранилище."""
-
-    # Значение по умолчанию вычисяется при определении функции (автоматически);
-    # для другого фалй передавай path явно, не меняя глобальную константу.
-    try:
-        with open(path, "r", encoding="utf-8") as file:
-            raw_data: dict[str, Any] = json.load(file)
-    except FileNotFoundError:
-        # Только отсутствие файла означает "первый запуск".
-        # Существующий пустой/повреждённый файл - другой случай!
-        state = DeviceStorageState(next_id=1, devices=[])
-        write_storage(state, path)
-        return state
-
-    return DeviceStorageState.model_validate(raw_data)  # Из словаря в Pydantic-модель
+def create_empty_state() -> DeviceState:
+    return DeviceState(next_id=1, devices=[])
 
 
-# ----------------------- Сохранение файла -----------------------
-def write_storage(state: DeviceStorageState, path: Path = DEVICE_FILE) -> None:
-    # mkdir - make directory (создать папку)
-    # exist_ok=False - если папки нет то создаст, а если папка есть то не создаст ее и вызовет трассировку.
-    # exist_ok=True - если папки нет то создаст, а если папка есть то не создаст и промолчит.
-    path.parent.mkdir(parents=True, exist_ok=True)
+class DeviceStorage(Storage):
+    def __init__(
+        self,
+        # Параметр path: Экземпляр класса Path
+        path: Path = DEVICE_FILE,
+        # Параметр model: Сам класс DeviceState
+        model: type[DeviceState] = DeviceState,
+        # Параметр empty_state: Экземпляр класса DeviceState
+        empty_state: Callable[[], DeviceState] = create_empty_state,
+    ):
+        super().__init__(path, model, empty_state)
 
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(state.model_dump(), file, indent=4, ensure_ascii=False)
+
+def read_storage(path: Path = DEVICE_FILE) -> DeviceState:
+    return DeviceStorage(path=path).read()
+
+
+def write_storage(state: DeviceState, path: Path = DEVICE_FILE) -> None:
+    DeviceStorage(path=path).write(state)
