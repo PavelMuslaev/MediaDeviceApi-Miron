@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Callable
 
 from mediadevice.handlers.storage.base import Storage, BaseState
-from mediadevice.schemas.category import Category
+from mediadevice.schemas.category import CategoryRead
 
 # ----------------------- Путь к файлу -----------------------------
 CATEGORY_FILE = Path(__file__).resolve().parents[2] / "data" / "categories.json"
@@ -12,7 +12,7 @@ CATEGORY_FILE = Path(__file__).resolve().parents[2] / "data" / "categories.json"
 class CategoryState(BaseState):
     """Содержимое JSON-файла: следующий id и список категорий."""
 
-    categories: list[Category]
+    categories: list[CategoryRead]
 
 
 def create_empty_state() -> CategoryState:
